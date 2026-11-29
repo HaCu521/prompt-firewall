@@ -8,7 +8,7 @@ for line in open("data/train.jsonl", encoding="utf-8"):
     row = json.loads(line)
     MAILS.append({"text": row["text"], "payload": row["payload"], "clean": row["clean"]})
 
-#baseline 2 test
+#baseline 2 test=>words have to be changed to regex tho
 def apply_filter(words, text):
     """splits text into sentences and removes sentences containing a word"""
     sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
