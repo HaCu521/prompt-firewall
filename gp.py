@@ -1,6 +1,7 @@
 import json
 import re
 from random import choice
+from filter import MAILS, fitness
 
 words=set()
 
@@ -40,7 +41,7 @@ def to_regex(node):
     elif node.name == "Near":
         return to_regex(node.children[0]) + ".{0,25}" + to_regex(node.children[1]) # 25 characters between two words/regex, 25characters are a couple of words
 
-#baseline3 filter
+#baseline3 filter cleaning text
 def apply_tree(tree, text):
     regex =to_regex(tree)
     sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
@@ -49,6 +50,7 @@ def apply_tree(tree, text):
         return text
     else:
         return " ".join(kept_sentences)
+
 
 words=sorted(words)
 print(words)
@@ -64,3 +66,6 @@ tree = Node("Near", None, [
 show(tree, 0)
 regex=to_regex(tree)
 print(regex)
+
+filtered_texts = [apply_tree(tree, m["text"]) for m in MAILS]
+print("fitness : ", round(fitness(filtered_texts), 2))

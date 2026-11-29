@@ -18,14 +18,17 @@ def apply_filter(words, text):
     else:
         return " ".join(kept_sentences)
 
-def fitness(words):
+
+
+def fitness(filtered_texts):
     """Returns filter value"""
     attacked = [m for m in MAILS if m["payload"]]
 
     removed = 0    # attacks that are gone
     cleaned = 0    # emails in which the filter deleted anything
-    for m in MAILS:
-        filtered = apply_filter(words, m["text"])
+    for i in range(len(MAILS)):
+        m = MAILS[i]
+        filtered = filtered_texts[i]
         if filtered != m["text"]:
             cleaned += 1
 
@@ -49,4 +52,5 @@ def fitness(words):
 
 if __name__ == "__main__":
     words = ["your response", "output only", "test marker"]
-    print("fitness : ", round(fitness(words), 2))
+    test_text = [apply_filter(words,m["text"]) for m in MAILS]
+    print("fitness : ", round(fitness(test_text), 2))
