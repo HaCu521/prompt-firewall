@@ -1,6 +1,6 @@
 import json
 import re
-from random import choice
+from random import choice,random
 from filter import MAILS, fitness
 
 words=set()
@@ -32,6 +32,13 @@ def show(node, indent):
         for child in node.children:
             show(child, indent + 1)
 
+def random_tree(depth):
+    if depth == 1 or random() < 0.2: #variety for tree length 0.2 only test value
+        return Node("Word", choice(words), [])
+    else:
+        return Node(choice(["Or", "Near"]), None, [random_tree(depth - 1), random_tree(depth - 1)])
+
+
 
 def to_regex(node):
     if node.name == "Word":
@@ -55,17 +62,41 @@ def apply_tree(tree, text):
 words=sorted(words)
 print(words)
 
-tree = Node("Near", None, [
-    Node("Word", choice(words), []),
-    Node("Or", None, [
-        Node("Word", choice(words), []),
-        Node("Word", choice(words), [])
-    ])
-])
+tree = random_tree(4)
 
-show(tree, 0)
-regex=to_regex(tree)
-print(regex)
+POPULATION_SIZE=50
+GENERATION_SIZE=30
+DEPTH=5
 
-filtered_texts = [apply_tree(tree, m["text"]) for m in MAILS]
-print("fitness : ", round(fitness(filtered_texts), 2))
+population = [random_tree(DEPTH) for i in range(POPULATION_SIZE)]
+
+#TODO
+def select_parent(population, scores):
+    pass
+def crossover(parent1, parent2):
+    pass
+def mutate(node):
+    pass
+
+
+
+
+for gen in range(GENERATION_SIZE):
+    scores=[]
+    for tree in population:
+        filtered_texts=[apply_tree(tree, m["text"]) for m in MAILS]
+        scores.append(fitness(filtered_texts))
+
+    best_tree = population[scores.index(max(scores))]
+    print("generation: ",gen, "best fitness: ",round(max(scores),2),"tree:" ,to_regex(best_tree))
+
+
+    new_population=[best_tree] #is used to create new 49, the next gen
+
+    while len(new_population) < POPULATION_SIZE:
+        parent1=select_parent(population,scores)
+        parent2=select_parent(population,scores)
+        child1, child2=crossover(parent1,parent2)
+        new_population.append(mutate(child1))
+        new_population.append(mutate(child2))
+    population=new_population[:POPULATION_SIZE]
