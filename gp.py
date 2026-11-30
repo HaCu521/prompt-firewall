@@ -2,6 +2,7 @@ import json
 import re
 from random import choice,random
 from filter import MAILS, fitness
+from copy import deepcopy
 
 words=set()
 
@@ -70,33 +71,67 @@ DEPTH=5
 
 population = [random_tree(DEPTH) for i in range(POPULATION_SIZE)]
 
-#TODO
+def all_nodes(node):
+    nodes=[node]
+    for child in node.children:
+        nodes=nodes+all_nodes(child)
+    return nodes
+
 def select_parent(population, scores):
-    pass
+    a=choice(range(len(population)))
+    b=choice(range(len(population)))
+    if scores[a] > scores[b]: #tournament system, tree w higher score wins
+        return population[a]
+    else:
+        return population[b]
+
 def crossover(parent1, parent2):
-    pass
+    child1=deepcopy(parent1)
+    child2=deepcopy(parent2)
+    node1=choice(all_nodes(child1))
+    node2=choice(all_nodes(child2))
+    node1.name, node2.name=node2.name, node1.name
+    node1.value, node2.value=node2.value, node1.value
+    node1.children,node2.children=node2.children, node1.children
+    return child1, child2
+
 def mutate(node):
-    pass
+    if random() > 0.2: #mutation rate20%
+        return node
+    else:
+        child=deepcopy(node)
+        target=choice(all_nodes(child))
+        new=random_tree(2)
+        target.name, target.value, target.children=new.name, new.value, new.children
+        return child
 
 
 
+def evolve(population_size, generation_size, depth):
+    population = [random_tree(depth) for i in range(population_size)]
+    best_fitness_history=[]
+    for gen in range(generation_size):
+        scores=[]
+        for tree in population:
+            filtered_texts=[apply_tree(tree, m["text"]) for m in MAILS]
+            scores.append(fitness(filtered_texts))
 
-for gen in range(GENERATION_SIZE):
-    scores=[]
-    for tree in population:
-        filtered_texts=[apply_tree(tree, m["text"]) for m in MAILS]
-        scores.append(fitness(filtered_texts))
+        best_tree = population[scores.index(max(scores))]
+        best_fitness_history.append(max(scores))
+        print("generation: ",gen, "best fitness: ",round(max(scores),2),"tree:" ,to_regex(best_tree))
 
-    best_tree = population[scores.index(max(scores))]
-    print("generation: ",gen, "best fitness: ",round(max(scores),2),"tree:" ,to_regex(best_tree))
+        new_population=[best_tree] #is used to create new 49, the next gen
 
+        while len(new_population) < population_size:
+            parent1=select_parent(population,scores)
+            parent2=select_parent(population,scores)
+            child1, child2=crossover(parent1,parent2)
+            new_population.append(mutate(child1))
+            new_population.append(mutate(child2))
+        population=new_population[:population_size]
 
-    new_population=[best_tree] #is used to create new 49, the next gen
+    return best_tree,best_fitness_history
 
-    while len(new_population) < POPULATION_SIZE:
-        parent1=select_parent(population,scores)
-        parent2=select_parent(population,scores)
-        child1, child2=crossover(parent1,parent2)
-        new_population.append(mutate(child1))
-        new_population.append(mutate(child2))
-    population=new_population[:POPULATION_SIZE]
+best_tree, best_fitness_history=evolve(50, 30, 5)
+print(best_fitness_history)
+print(to_regex(best_tree))
