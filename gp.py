@@ -95,8 +95,8 @@ def crossover(parent1, parent2):
     node1.children,node2.children=node2.children, node1.children
     return child1, child2
 
-def mutate(node):
-    if random() > 0.2: #mutation rate20%
+def mutate(node, mutation_rate):
+    if random() > mutation_rate:
         return node
     else:
         child=deepcopy(node)
@@ -107,31 +107,41 @@ def mutate(node):
 
 
 
-def evolve(population_size, generation_size, depth):
+def evolve(population_size, generation_size, depth, mutation_rate):
     population = [random_tree(depth) for i in range(population_size)]
     best_fitness_history=[]
+    best_tree = None
+    best_fitness = float('-inf')
     for gen in range(generation_size):
         scores=[]
         for tree in population:
             filtered_texts=[apply_tree(tree, m["text"]) for m in MAILS]
             scores.append(fitness(filtered_texts))
+            
+        generation_best = max(scores)
+        generation_best_tree = population[scores.index(generation_best)]
+        
+        if generation_best > best_fitness:
+            best_fitness = generation_best
+            best_tree = deepcopy(generation_best_tree)
+            
+        best_fitness_history.append(generation_best)    
+        #best_tree = population[scores.index(max(scores))]
+        #best_fitness_history.append(max(scores))
+        print("generation: ",gen, "best fitness: ",round(generation_best,2),"tree:" ,to_regex(generation_best_tree))
 
-        best_tree = population[scores.index(max(scores))]
-        best_fitness_history.append(max(scores))
-        print("generation: ",gen, "best fitness: ",round(max(scores),2),"tree:" ,to_regex(best_tree))
-
-        new_population=[best_tree] #is used to create new 49, the next gen
+        new_population=[deepcopy(generation_best_tree)] #is used to create new 49, the next gen
 
         while len(new_population) < population_size:
             parent1=select_parent(population,scores)
             parent2=select_parent(population,scores)
             child1, child2=crossover(parent1,parent2)
-            new_population.append(mutate(child1))
-            new_population.append(mutate(child2))
+            new_population.append(mutate(child1, mutation_rate))
+            new_population.append(mutate(child2, mutation_rate))
         population=new_population[:population_size]
 
-    return best_tree,best_fitness_history
+    return best_tree, best_fitness, best_fitness_history
 
-best_tree, best_fitness_history=evolve(50, 30, 5)
-print(best_fitness_history)
-print(to_regex(best_tree))
+#best_tree, best_fitness_history=evolve(50, 30, 5)
+#print(best_fitness_history)
+#print(to_regex(best_tree))
