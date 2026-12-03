@@ -1,9 +1,10 @@
 import json
 import re
-from random import choice,random
+from random import choice,random,seed
 from filter import MAILS, fitness
 from copy import deepcopy
 
+seed(7)
 words=set()
 
 for line in open("data/train.jsonl", encoding="utf-8"):
