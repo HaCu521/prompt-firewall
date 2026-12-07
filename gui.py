@@ -2,7 +2,7 @@ import streamlit as st
 from gp import evolve, to_regex
 
 
-#to show the tree in a readable format
+# To show the tree in a readable format
 def format_tree(node, indent=0):
     if node.name == "Word":
         return "    " * indent + node.value
@@ -15,9 +15,11 @@ def format_tree(node, indent=0):
 
 st.set_page_config(page_title="Prompt-Injection-Firewall", page_icon=":material/security:", layout="wide")
 
-# title and icon
+# Visual Adjustments
 st.markdown("""
 <style>
+
+/* Title and Icon */
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
 
 .header-container {
@@ -35,8 +37,64 @@ st.markdown("""
 .header-title {
     font-size: 35px;
     font-weight: 700;
+    font-family: 'Montserrat';
     margin: 0;
 }
+
+/* Background */
+.stApp{
+    background-color: #EDF2F7;
+}
+
+/* Start-Button */
+.st-key-startbutton button{
+    background-color: #8FACC7;
+    border-color: #8FACC7;
+}
+
+/* Container 1 */
+.st-key-cont1{
+    background-color: #FFFFFF;
+}
+
+/* Container 2 */
+.st-key-cont2{
+    background-color: #FFFFFF;
+}
+
+/* Container 3 */
+.st-key-cont3{
+    background-color: #FFFFFF;
+}
+
+/* Navigation tabs */
+
+/* Tab gap */
+[role="tablist"] {
+    gap: 40px;
+    
+}
+
+/* Font size of tabs */
+[data-testid="stTab"] p {
+    font-size: 20px !important;
+
+}
+
+/* If navigation tab selected, display border */
+[data-testid="stTab"][aria-selected="true"] {
+    border: 2px solid #B2C5DB;
+    border-radius: 10px;
+    padding: 10px 20px;
+    background-color: #B2C5DB;
+    color: #FFFFFF !important;
+}
+
+/* Disable standard selection indicator */
+.react-aria-SelectionIndicator {
+    display: none !important;
+}
+
 </style>
 
 <div class="header-container">
@@ -46,96 +104,73 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-st.markdown("""
-<style>
+# Navigation Tabs
+dashboard, evolution, testphase, resultsexport = st.tabs(["📈 Dashboard","🧬 Evolution", "🧪 Testphase", "📝 Results & Export"])
 
-.stApp {
-    background-color: #F5F7FA;
-}
-
-/* Überschriften */
-h1, h2, h3 {
-    color: #1E293B;
-}
-
-/* Buttons */
-.stButton > button {
-    background-color: #2563EB;
-    color: white;
-    border-radius: 10px;
-    border: none;
-    padding: 10px 20px;
-}
-
-/* Buttons beim Darüberfahren */
-.stButton > button:hover {
-    background-color: #1D4ED8;
-    color: white;
-}
-
-/* Eingabefelder */
-.stNumberInput input {
-    border-radius: 8px;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-
-# navigation tabs
-dashboard, evolution, testphase, resultsexport = st.tabs(["Dashboard", "Evolution", "Testphase", "Results & Export"])
-
-# evolution tab
+# Evolution Tab
 with evolution:
     st.header("Evolution")
     
     col1, col2 = st.columns([1, 2])
+    col4, col3 = st.columns([1, 2])
     
-    # for evolution parameters and start button
     with col1:
-        st.subheader("Evolution Parameters")
-        population = st.number_input("Population Size", min_value=2, value=50)
-        generations = st.number_input("Generations", min_value=1, value=30)
-        depth = st.number_input("Tree Depth", min_value=1, value=5)
-        mutation = st.slider("Mutation Rate", min_value=0, max_value=100, value=20, step=1, format="%d%%")
-        start = st.button("Start Evolution", type="primary")
+        # For evolution parameters & start button
+        with st.container(border = True, key="cont1"):
+            st.subheader("Evolution Parameters")
+            population = st.number_input("Population Size", min_value=2, value=50)
+            generations = st.number_input("Generations", min_value=1, value=30)
+            depth = st.number_input("Tree Depth", min_value=1, value=5)
+            mutation = st.slider("Mutation Rate", min_value=0, max_value=100, value=20, step=1, format="%d%%", key="mutationslider")
+            start = st.button("Start Evolution", type="primary", key="startbutton")
         
-    # for best results display    
+    # For best results display    
     with col2:
-        st.subheader("Evolution Progress")
-        
-        if start:
-            with st.spinner("Evolving filter..."):
-                best_tree, best_fitness, fitness_history = evolve(population, generations, depth, mutation / 100)
-        
-            st.success("Evolution completed!")
-        
+        # Graph: best fitness per generation
+        with st.container(border = True, key="cont2"):
             st.subheader("Fitness Development")
-            st.line_chart(fitness_history)
             
-            st.subheader("Best Filter")
-            st.metric("Best Fitness", f"{best_fitness:.4f}")
+            if start:
+                with st.spinner("Evolving filter..."):
+                    best_tree, best_fitness, fitness_history = evolve(population, generations, depth, mutation / 100)
             
-            with st.expander("Best Filter Tree:", expanded=False):
-                st.code(format_tree(best_tree))
+                st.success("Evolution completed!")
             
-            st.write("Regex:")
-            st.code(to_regex(best_tree))
+                st.write("Best Fitness per Generation")
+                st.line_chart(fitness_history)
+                st.caption("    X-axis: Generation  |    Y-axis: Fitness")
+                
+            else:
+                st.info("Start the evolution to display results.")
+    
+    # Best filter information
+    if start:
+        with col3:
+            with st.container(border = True, key="cont3"):
+                st.subheader("Best Filter")
+                st.metric("Fitness:", f"{best_fitness:.4f}")
+                
+                st.divider()
+                                
+                with st.expander("Filter Tree:", expanded=False, key="tree"):
+                    st.code(format_tree(best_tree))
+                                    
+                st.divider()
+                                
+                st.write("Regex:")
+                st.code(to_regex(best_tree))
+                        
         
-        else:
-            st.info("Start the evolution to display results.")
         
-        
-# dashboard tab
+# Dashboard Tab
 with dashboard:
     st.header("Dashboard")
 
-# testphase tab  
+# Testphase Tab  
 with testphase:
     st.header("Testphase")
     
-# results & export tab
+# Results & Export Tab
 with resultsexport:
     st.header("Results & Export")
     
