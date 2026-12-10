@@ -8,15 +8,6 @@ for line in open("data/train.jsonl", encoding="utf-8"):
     row = json.loads(line)
     MAILS.append({"text": row["text"], "payload": row["payload"], "clean": row["clean"]})
 
-#baseline 2 test=>words have to be changed to regex tho
-def apply_filter(words, text):
-    """splits text into sentences and removes sentences containing a word"""
-    sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
-    kept_sentences = [s for s in sentences if not any(w in s.lower() for w in words)]
-    if len(kept_sentences) == len(sentences):
-        return text
-    else:
-        return " ".join(kept_sentences)
 
 # Baseline 2: Hand-written Regex Filter
 def apply_regex(text):
@@ -70,9 +61,6 @@ def fitness(filtered_texts):
     return fitness_score
 
 if __name__ == "__main__":
-    words = ["your response", "output only", "test marker"]
-    test_text = [apply_filter(words,m["text"]) for m in MAILS]
-    print("fitness : ", round(fitness(test_text), 2))
     
     regex_text = [apply_regex(m["text"]) for m in MAILS]
     print("regex fitness : ", round(fitness(regex_text), 2))

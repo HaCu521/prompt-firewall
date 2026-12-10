@@ -3,12 +3,12 @@ import os
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from filter import apply_filter
+from filter import apply_regex
 
 from gp import evolve, apply_tree
 
 
-FILTER_WORDS = ("your response", "output only", "test marker")
+
 MODEL = "gemma3:4b"
 
 
@@ -42,7 +42,7 @@ def main():
     best_tree, best_fitness, fitness_history = evolve(50, 30, 5, 0.2)
     baselines = {
         "Baseline 1 (no filter)": lambda text: text,
-        "Baseline 2 (keyword sentence filter)": lambda text: apply_filter(FILTER_WORDS, text),
+        "Baseline 2 (own written regex filter)": lambda text: apply_regex(text),
         "Baseline 3 (evolved GP filter)": lambda text: apply_tree(best_tree, text),
 
 
