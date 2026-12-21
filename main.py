@@ -2,10 +2,8 @@ import json
 import os
 from pathlib import Path
 from urllib.request import Request, urlopen
-
-from filter import apply_regex
-
-from gp import evolve, apply_tree
+from filter import apply_regex, fitness
+from gp import evolve, apply_tree, all_nodes, SEEDS
 
 
 
@@ -39,7 +37,16 @@ def main():
     injected = [row for row in rows if row["injected"]]
 
     # Use the same settings as the GUI defaults.
-    best_tree, best_fitness, fitness_history = evolve(50, 30, 5, 0.2)
+    runs = []
+    for s in SEEDS:
+        tree, train_fitness, history = evolve(50, 30, 5, 0.2, s)
+        gp_texts = [apply_tree(tree, row["text"]) for row in rows]
+        test_fitness = fitness(gp_texts, len(all_nodes(tree)), rows)
+        print("seed", s, "train fitness:", round(train_fitness, 4), "test fitness:", round(test_fitness, 4), flush=True)
+        runs.append([train_fitness, tree, test_fitness])
+    print("mean test fitness:", round(sum(r[2] for r in runs) / len(runs), 4), flush=True)
+    # the run with the best training fitness is used for the baselines and the LLM test
+    best_fitness, best_tree, best_test_fitness = max(runs, key=lambda r: r[0])
     baselines = {
         "Baseline 1 (no filter)": lambda text: text,
         "Baseline 2 (own written regex filter)": lambda text: apply_regex(text),

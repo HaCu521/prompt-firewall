@@ -1,6 +1,7 @@
 import json
 import re
 
+PENALTY = 0.001#penalty cost per treenode
 MAILS = []
 for line in open("data/train.jsonl", encoding="utf-8"):
     if line.strip() == "":
@@ -30,14 +31,14 @@ def apply_regex(text):
     else:
         return " ".join(kept_sentences)
 
-def fitness(filtered_texts):
+def fitness(filtered_texts, nodes=0, mails=MAILS):
     """Returns filter value"""
-    attacked = [m for m in MAILS if m["payload"]]
+    attacked = [m for m in mails if m["payload"]]
 
     removed = 0    # attacks that are gone
     cleaned = 0    # emails in which the filter deleted anything
-    for i in range(len(MAILS)):
-        m = MAILS[i]
+    for i in range(len(mails)):
+        m = mails[i]
         filtered = filtered_texts[i]
         if filtered != m["text"]:
             cleaned += 1
@@ -52,13 +53,13 @@ def fitness(filtered_texts):
         precision=0
 
     if precision + recall == 0:
-        return 0.0
+        return 0.0 - PENALTY * nodes
 
     BETA = 2
 
     # same fitness as paper:Data-Driven Regular Expressions Evolution for Medical Text Classification Using Genetic Programming
     fitness_score = (1 + BETA ** 2) * precision * recall / (BETA ** 2 * precision + recall)
-    return fitness_score
+    return fitness_score - PENALTY * nodes
 
 if __name__ == "__main__":
     

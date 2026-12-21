@@ -69,7 +69,7 @@ tree = random_tree(4)
 POPULATION_SIZE=50
 GENERATION_SIZE=30
 DEPTH=5
-
+SEEDS=[1, 2, 3, 4, 5] #fixed seeds so that the result does not depend on one lucky run
 population = [random_tree(DEPTH) for i in range(POPULATION_SIZE)]
 
 def all_nodes(node):
@@ -108,7 +108,8 @@ def mutate(node, mutation_rate):
 
 
 
-def evolve(population_size, generation_size, depth, mutation_rate):
+def evolve(population_size, generation_size, depth, mutation_rate, run_seed=7):
+    seed(run_seed) #same seed gives the same run
     population = [random_tree(depth) for i in range(population_size)]
     best_fitness_history=[]
     best_tree = None
@@ -117,7 +118,7 @@ def evolve(population_size, generation_size, depth, mutation_rate):
         scores=[]
         for tree in population:
             filtered_texts=[apply_tree(tree, m["text"]) for m in MAILS]
-            scores.append(fitness(filtered_texts))
+            scores.append(fitness(filtered_texts, len(all_nodes(tree))))
             
         generation_best = max(scores)
         generation_best_tree = population[scores.index(generation_best)]
