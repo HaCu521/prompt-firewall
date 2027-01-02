@@ -5,7 +5,7 @@ from filter import MAILS, fitness
 from copy import deepcopy
 
 seed(7)
-words=set()
+words_set=set()
 
 for line in open("data/train.jsonl", encoding="utf-8"):
     if line.strip()== "":
@@ -16,7 +16,7 @@ for line in open("data/train.jsonl", encoding="utf-8"):
         canary_words = re.findall(r"[a-z]+", row["canary"].lower())
         for w in payload_words:
             if w not in canary_words:
-                words.add(w)
+                words_set.add(w)
 
 
 class Node:
@@ -61,7 +61,7 @@ def apply_tree(tree, text):
         return " ".join(kept_sentences)
 
 
-words=sorted(words)
+words=sorted(words_set)
 print(words)
 
 tree = random_tree(4)
@@ -79,12 +79,9 @@ def all_nodes(node):
     return nodes
 
 def select_parent(population, scores):
-    a=choice(range(len(population)))
-    b=choice(range(len(population)))
-    if scores[a] > scores[b]: #tournament system, tree w higher score wins
-        return population[a]
-    else:
-        return population[b]
+    candidates=[choice(range(len(population))) for i in range(4)]
+    best=max(candidates, key=lambda i: scores[i]) #tournament system,best of 4 trees wins
+    return population[best]
 
 def crossover(parent1, parent2):
     child1=deepcopy(parent1)
@@ -99,12 +96,22 @@ def crossover(parent1, parent2):
 def mutate(node, mutation_rate):
     if random() > mutation_rate:
         return node
-    else:
-        child=deepcopy(node)
+    child=deepcopy(node)
+    kind=choice(["swap", "add", "delete"])
+    if kind=="swap": #replaces one word with another word
+        target=choice([n for n in all_nodes(child) if n.name=="Word"])
+        target.value=choice(words)
+    elif kind=="add": #adds one word with Or
         target=choice(all_nodes(child))
-        new=random_tree(2)
-        target.name, target.value, target.children=new.name, new.value, new.children
-        return child
+        old=Node(target.name, target.value, target.children)
+        target.name, target.value, target.children="Or", None, [old, Node("Word", choice(words), [])]
+    else: #deletes one branch(only possible if the tree is more than one word)
+        branches=[n for n in all_nodes(child) if n.children]
+        if branches:
+            target=choice(branches)
+            keep=choice(target.children)
+            target.name, target.value, target.children=keep.name, keep.value, keep.children
+    return child
 
 
 

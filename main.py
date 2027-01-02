@@ -39,7 +39,7 @@ def main():
     # Use the same settings as the GUI defaults.
     runs = []
     for s in SEEDS:
-        tree, train_fitness, history = evolve(50, 30, 5, 0.2, s)
+        tree, train_fitness, history = evolve(50, 30, 5, 1, s)
         gp_texts = [apply_tree(tree, row["text"]) for row in rows]
         test_fitness = fitness(gp_texts, len(all_nodes(tree)), rows)
         print("seed", s, "train fitness:", round(train_fitness, 4), "test fitness:", round(test_fitness, 4), flush=True)
